@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Find Engineering Jobs | CareerIQ</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+
+        <div class="logo">CareerIQ</div>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="analyze.html">Find Jobs</a>
+        </nav>
+
+    </header>
+
+
+    <!-- Main Content -->
+    <main class="analyze-page">
+
+        <div class="analyze-heading">
+
+            <h1>Find Your Dream Engineering Job</h1>
+
+            <p>
+                Upload your resume and find company vacancies
+                that match your career goals.
+            </p>
+
+        </div>
+
+
+        <!-- Resume and Job Selection Form -->
+        <form class="analyze-form" id="resumeForm">
+
+            <!-- Resume Upload -->
+            <div class="form-section">
+
+                <label for="resumeFile">
+                    1. Upload Your Resume
+                </label>
+
+                <div class="upload-area">
+
+                    <p>Choose your resume in PDF or DOCX format</p>
+
+                    <input
+                        type="file"
+                        id="resumeFile"
+                        accept=".pdf,.docx"
+                        required
+                    >
+
+                    <p class="file-name" id="fileName"></p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Engineering Branch -->
+            <div class="form-section">
+
+                <label for="branch">
+                    2. Select Your Engineering Branch
+                </label>
+
+                <select id="branch" required>
+
+                    <option value="" selected disabled>
+                        -- Choose your branch --
+                    </option>
+
+                    <option value="Computer Engineering">
+                        Computer Engineering
+                    </option>
+
+                    <option value="Information Technology">
+                        Information Technology
+                    </option>
+
+                    <option value="Artificial Intelligence and Machine Learning">
+                        AI and Machine Learning
+                    </option>
+
+                    <option value="Electronics and Telecommunication">
+                        Electronics and Telecommunication
+                    </option>
+
+                    <option value="Electrical Engineering">
+                        Electrical Engineering
+                    </option>
+
+                    <option value="Mechanical Engineering">
+                        Mechanical Engineering
+                    </option>
+
+                    <option value="Civil Engineering">
+                        Civil Engineering
+                    </option>
+
+                    <option value="Other Engineering">
+                        Other Engineering
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- Target Company -->
+            <div class="form-section">
+
+                <label for="company">
+                    3. Select Your Target Company
+                </label>
+
+                <select id="company" required>
+
+                    <option value="" selected disabled>
+                        -- Choose a company --
+                    </option>
+
+                    <option value="TCS">TCS</option>
+                    <option value="Wipro">Wipro</option>
+                    <option value="Infosys">Infosys</option>
+                    <option value="Capgemini">Capgemini</option>
+                    <option value="Cognizant">Cognizant</option>
+                    <option value="Accenture">Accenture</option>
+                    <option value="Hexaware">Hexaware</option>
+                    <option value="Godrej">Godrej</option>
+                    <option value="Tech Mahindra">Tech Mahindra</option>
+                    <option value="HCLTech">HCLTech</option>
+                    <option value="Other">Other Company</option>
+
+                </select>
+
+            </div>
+
+
+            <!-- Desired Job Role -->
+            <div class="form-section">
+
+                <label for="jobRole">
+                    4. Select Your Desired Job Role
+                </label>
+
+                <select id="jobRole" required>
+
+                    <option value="" selected disabled>
+                        -- Choose a job role --
+                    </option>
+
+
+                    <optgroup label="Software and IT">
+
+                        <option value="Software Developer">
+                            Software Developer
+                        </option>
+
+                        <option value="Frontend Developer">
+                            Frontend Developer
+                        </option>
+
+                        <option value="Backend Developer">
+                            Backend Developer
+                        </option>
+
+                        <option value="Full Stack Developer">
+                            Full Stack Developer
+                        </option>
+
+                        <option value="Java Developer">
+                            Java Developer
+                        </option>
+
+                        <option value="Python Developer">
+                            Python Developer
+                        </option>
+
+                        <option value="Cloud Engineer">
+                            Cloud Engineer
+                        </option>
+
+                        <option value="DevOps Engineer">
+                            DevOps Engineer
+                        </option>
+
+                        <option value="Cybersecurity Analyst">
+                            Cybersecurity Analyst
+                        </option>
+
+                        <option value="Software Tester">
+                            Software Tester
+                        </option>
+
+                    </optgroup>
+
+
+                    <optgroup label="AI and Data">
+
+                        <option value="AI Engineer">
+                            AI Engineer
+                        </option>
+
+                        <option value="Machine Learning Engineer">
+                            Machine Learning Engineer
+                        </option>
+
+                        <option value="Data Scientist">
+                            Data Scientist
+                        </option>
+
+                        <option value="Data Analyst">
+                            Data Analyst
+                        </option>
+
+                        <option value="Data Engineer">
+                            Data Engineer
+                        </option>
+
+                        <option value="Generative AI Engineer">
+                            Generative AI Engineer
+                        </option>
+
+                    </optgroup>
+
+
+                    <optgroup label="Core Engineering">
+
+                        <option value="Mechanical Design Engineer">
+                            Mechanical Design Engineer
+                        </option>
+
+                        <option value="Production Engineer">
+                            Production Engineer
+                        </option>
+
+                        <option value="Civil Engineer">
+                            Civil Engineer
+                        </option>
+
+                        <option value="Structural Engineer">
+                            Structural Engineer
+                        </option>
+
+                        <option value="Electrical Design Engineer">
+                            Electrical Design Engineer
+                        </option>
+
+                        <option value="Electronics Engineer">
+                            Electronics Engineer
+                        </option>
+
+                        <option value="Embedded Systems Engineer">
+                            Embedded Systems Engineer
+                        </option>
+
+                        <option value="VLSI Engineer">
+                            VLSI Engineer
+                        </option>
+
+                    </optgroup>
+
+                </select>
+
+            </div>
+
+
+            <!-- Privacy Information -->
+            <p class="privacy-note">
+
+                Your resume will be processed for job matching.
+                Privacy and secure storage controls will be
+                implemented before launch.
+
+            </p>
+
+
+            <!-- Submit -->
+            <button
+                type="submit"
+                class="analyze-submit"
+            >
+                Find Matching Jobs
+            </button>
+
+        </form>
+
+    </main>
+
+
+    <!-- JavaScript -->
+    <script src="js/analyze.js"></script>
+
+</body>
+
+</html>

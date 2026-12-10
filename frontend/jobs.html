@@ -1,0 +1,1598 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Matching Jobs | CareerIQ</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- PDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+        <div class="logo">CareerIQ</div>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="analyze.html">Find Jobs</a>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="analyze-page">
+
+        <div class="analyze-heading">
+            <h1>Matching Job Vacancies</h1>
+
+            <p>
+                Select a vacancy and compare its job requirements
+                with your uploaded resume.
+            </p>
+        </div>
+
+        <section class="analyze-form">
+
+            <!-- Search Summary -->
+            <div id="searchSummary">
+                <h3>Your Job Search</h3>
+
+                <div id="selectedDetails">
+                    <p>Loading your search details...</p>
+                </div>
+            </div>
+
+            <!-- Search Jobs -->
+            <div class="form-section">
+                <h3>Find Matching Vacancies</h3>
+
+                <p>
+                    Search for verified job vacancies based on
+                    your selected company and job role.
+                </p>
+
+                <button type="button" id="searchJobsBtn">
+                    Search Vacancies
+                </button>
+
+                <button type="button" id="manualJDButton">
+                    Enter Job Description Manually
+                </button>
+            </div>
+
+            <!-- Job Results -->
+            <div id="jobResults"></div>
+
+            <!-- Job Description Section -->
+            <section
+                id="jobDescriptionSection"
+                style="display: none;"
+            >
+
+                <h3 id="jobDescriptionHeading">
+                    Job Description
+                </h3>
+
+                <p id="jobDescriptionNotice"></p>
+
+                <div class="form-section">
+
+                    <label for="jobDescriptionInput">
+                        Complete Job Description
+                    </label>
+
+                    <textarea
+                        id="jobDescriptionInput"
+                        rows="12"
+                        placeholder="Paste the complete job description here..."
+                    ></textarea>
+
+                    <button
+                        type="button"
+                        id="compareResumeBtn"
+                    >
+                        Compare My Resume
+                    </button>
+
+                </div>
+            </section>
+
+            <!-- PDF Download Button -->
+            <div
+                class="comparison-actions"
+                id="comparisonActions"
+                style="display: none;"
+            >
+                <button
+                    type="button"
+                    id="downloadPDFButton"
+                >
+                    Download PDF Report
+                </button>
+            </div>
+
+            <!-- Comparison Result -->
+            <div
+                id="comparisonResult"
+                class="comparison-result"
+                aria-live="polite"
+            ></div>
+
+            <!-- Privacy Information -->
+            <p class="privacy-note">
+                Job listings are retrieved from Adzuna.
+                Review the original vacancy before applying.
+                Your comparison uses the job description text
+                available in this page.
+            </p>
+
+        </section>
+
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+
+        const API_URL = "http://127.0.0.1:8000";
+
+
+        // ==========================================
+        // HTML ELEMENTS
+        // ==========================================
+
+        const selectedDetails =
+            document.getElementById("selectedDetails");
+
+        const jobResults =
+            document.getElementById("jobResults");
+
+        const searchJobsBtn =
+            document.getElementById("searchJobsBtn");
+
+        const manualJDButton =
+            document.getElementById("manualJDButton");
+
+        const jobDescriptionSection =
+            document.getElementById("jobDescriptionSection");
+
+        const jobDescriptionHeading =
+            document.getElementById("jobDescriptionHeading");
+
+        const jobDescriptionNotice =
+            document.getElementById("jobDescriptionNotice");
+
+        const jobDescriptionInput =
+            document.getElementById("jobDescriptionInput");
+
+        const compareResumeBtn =
+            document.getElementById("compareResumeBtn");
+
+        const comparisonResult =
+            document.getElementById("comparisonResult");
+
+        const comparisonActions =
+            document.getElementById("comparisonActions");
+
+        const downloadPDFButton =
+            document.getElementById("downloadPDFButton");
+
+
+        // ==========================================
+        // LOAD SAVED RESUME DATA
+        // ==========================================
+
+        let savedDetails = null;
+
+        try {
+
+            savedDetails = JSON.parse(
+                sessionStorage.getItem("careerIQSearch")
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Unable to read resume data:",
+                error
+            );
+        }
+
+
+        // ==========================================
+        // CHECK SAVED DATA
+        // ==========================================
+
+        if (!savedDetails || !savedDetails.resumeText) {
+
+            selectedDetails.textContent =
+                "No resume data found. Please upload your resume again.";
+
+            searchJobsBtn.disabled = true;
+            manualJDButton.disabled = true;
+
+        } else {
+
+            displaySearchDetails();
+        }
+
+
+        // ==========================================
+        // DISPLAY SEARCH DETAILS
+        // ==========================================
+
+        function displaySearchDetails() {
+
+            selectedDetails.replaceChildren();
+
+            const details = [
+                ["Branch", savedDetails.branch],
+                ["Company", savedDetails.company],
+                ["Job Role", savedDetails.jobRole],
+                ["Resume", savedDetails.fileName]
+            ];
+
+            details.forEach(([label, value]) => {
+
+                const paragraph =
+                    document.createElement("p");
+
+                const strong =
+                    document.createElement("strong");
+
+                strong.textContent = label + ": ";
+
+                paragraph.appendChild(strong);
+
+                paragraph.appendChild(
+                    document.createTextNode(
+                        value || "Not available"
+                    )
+                );
+
+                selectedDetails.appendChild(paragraph);
+
+            });
+        }
+
+
+        // ==========================================
+        // SEARCH JOB VACANCIES
+        // ==========================================
+
+        manualJDButton.addEventListener("click", () => {
+
+            jobResults.replaceChildren();
+
+            comparisonResult.replaceChildren();
+
+            comparisonActions.style.display = "none";
+
+            openJobDescriptionEditor(null, "manual");
+
+        });
+
+
+        searchJobsBtn.addEventListener(
+            "click",
+            searchJobs
+        );
+
+
+        async function searchJobs() {
+
+            const company = savedDetails.company;
+            const jobRole = savedDetails.jobRole;
+
+            if (!company || !jobRole) {
+
+                alert(
+                    "Company and job role information is missing."
+                );
+
+                return;
+            }
+
+            searchJobsBtn.disabled = true;
+
+            searchJobsBtn.textContent = "Searching...";
+
+            jobResults.textContent =
+                "Searching for matching vacancies...";
+
+            comparisonResult.replaceChildren();
+
+            comparisonActions.style.display = "none";
+
+            jobDescriptionSection.style.display = "none";
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/api/search-jobs?company=${encodeURIComponent(company)}&job_role=${encodeURIComponent(jobRole)}`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail || "Unable to search jobs."
+                    );
+                }
+
+                displayJobs(data.jobs || []);
+
+            } catch (error) {
+
+                console.error(
+                    "Job search error:",
+                    error
+                );
+
+                jobResults.textContent =
+                    "Unable to retrieve job vacancies. " +
+                    error.message;
+
+            } finally {
+
+                searchJobsBtn.disabled = false;
+
+                searchJobsBtn.textContent =
+                    "Search Vacancies";
+
+            }
+        }
+
+
+        // ==========================================
+        // DISPLAY JOB VACANCIES
+        // ==========================================
+
+        function displayJobs(jobs) {
+
+            jobResults.replaceChildren();
+
+            if (!Array.isArray(jobs) || jobs.length === 0) {
+
+                const message =
+                    document.createElement("p");
+
+                message.textContent =
+                    "No verified vacancies were found for this search. You can paste a complete job description manually below.";
+
+                jobResults.appendChild(message);
+
+                openJobDescriptionEditor(null, "manual");
+
+                return;
+            }
+
+            const heading =
+                document.createElement("h3");
+
+            heading.textContent =
+                "Available Job Vacancies";
+
+            jobResults.appendChild(heading);
+
+            jobs.forEach(job => {
+
+                const card =
+                    document.createElement("div");
+
+                card.className = "job-card";
+
+                const title =
+                    document.createElement("h3");
+
+                title.textContent =
+                    job.title || "Job Title Not Available";
+
+                const company =
+                    document.createElement("p");
+
+                company.textContent =
+                    "Company: " +
+                    (job.company || "Not available");
+
+                const location =
+                    document.createElement("p");
+
+                location.textContent =
+                    "Location: " +
+                    (job.location || "Not available");
+
+                const description =
+                    document.createElement("p");
+
+                description.textContent =
+                    job.description ||
+                    "Description not available.";
+
+                const applyLink =
+                    document.createElement("a");
+
+                applyLink.textContent =
+                    "View Original Vacancy";
+
+                applyLink.href =
+                    job.redirect_url || "#";
+
+                applyLink.target = "_blank";
+
+                applyLink.rel =
+                    "noopener noreferrer";
+
+                const selectButton =
+                    document.createElement("button");
+
+                selectButton.type = "button";
+
+                selectButton.textContent =
+                    "Select This Job";
+
+                selectButton.addEventListener(
+                    "click",
+                    () => {
+                        selectJob(job);
+                    }
+                );
+
+                card.appendChild(title);
+
+                card.appendChild(company);
+
+                card.appendChild(location);
+
+                card.appendChild(description);
+
+                card.appendChild(applyLink);
+
+                card.appendChild(selectButton);
+
+                jobResults.appendChild(card);
+
+            });
+        }
+
+
+        // ==========================================
+        // SELECT JOB
+        // ==========================================
+
+        function selectJob(job) {
+
+            if (!job) {
+                return;
+            }
+
+            sessionStorage.setItem(
+                "careerIQSelectedJob",
+                JSON.stringify(job)
+            );
+
+            sessionStorage.setItem(
+                "careerIQJobSource",
+                "online"
+            );
+
+            sessionStorage.removeItem(
+                "careerIQComparisonResult"
+            );
+
+            comparisonResult.replaceChildren();
+
+            comparisonActions.style.display = "none";
+
+            openJobDescriptionEditor(
+                job,
+                "online"
+            );
+        }
+
+
+        // ==========================================
+        // OPEN JOB DESCRIPTION EDITOR
+        // ==========================================
+
+        function openJobDescriptionEditor(job, source) {
+
+            jobDescriptionSection.style.display = "block";
+
+            comparisonResult.replaceChildren();
+
+            comparisonActions.style.display = "none";
+
+            if (source === "online" && job) {
+
+                jobDescriptionHeading.textContent =
+                    "Review Selected Job Description";
+
+                jobDescriptionNotice.textContent =
+                    "The job description shown below may be only a short vacancy snippet. Open the original vacancy, copy its complete job description, and paste it here before comparing your resume.";
+
+                jobDescriptionInput.value =
+                    job.description || "";
+
+                sessionStorage.setItem(
+                    "careerIQSelectedJob",
+                    JSON.stringify(job)
+                );
+
+                sessionStorage.setItem(
+                    "careerIQJobSource",
+                    "online"
+                );
+
+            } else {
+
+                jobDescriptionHeading.textContent =
+                    "Manual Job Description";
+
+                jobDescriptionNotice.textContent =
+                    "No suitable vacancy was found. Paste the complete job description from the company's official vacancy page below.";
+
+                jobDescriptionInput.value = "";
+
+                sessionStorage.setItem(
+                    "careerIQJobSource",
+                    "manual"
+                );
+            }
+
+            jobDescriptionSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+
+
+        // ==========================================
+        // COMPARE RESUME BUTTON
+        // ==========================================
+
+        compareResumeBtn.addEventListener(
+            "click",
+            compareResume
+        );
+
+
+        // ==========================================
+        // COMPARE RESUME WITH JOB DESCRIPTION
+        // ==========================================
+
+        async function compareResume() {
+
+            comparisonActions.style.display = "none";
+
+            const resumeText =
+                savedDetails?.resumeText;
+
+            const jobDescription =
+                jobDescriptionInput.value.trim();
+
+            if (!resumeText) {
+
+                comparisonResult.textContent =
+                    "Resume text is missing. Please upload your resume again.";
+
+                return;
+            }
+
+            if (!jobDescription) {
+
+                comparisonResult.textContent =
+                    "Please enter a job description before comparing.";
+
+                return;
+            }
+
+            compareResumeBtn.disabled = true;
+
+            compareResumeBtn.textContent =
+                "Comparing...";
+
+            comparisonResult.textContent =
+                "Analyzing your resume against the job description...";
+
+            try {
+
+                const formData = new FormData();
+
+                formData.append(
+                    "resume_text",
+                    resumeText
+                );
+
+                formData.append(
+                    "job_description",
+                    jobDescription
+                );
+
+                const response = await fetch(
+                    `${API_URL}/api/compare-resume`,
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail || "Resume comparison failed."
+                    );
+                }
+
+                // Save comparison result
+                sessionStorage.setItem(
+                    "careerIQComparisonResult",
+                    JSON.stringify(data)
+                );
+
+                // Display comparison result
+                displayComparison(data);
+
+                // Show PDF button after successful comparison
+                comparisonActions.style.display = "block";
+
+            } catch (error) {
+
+                console.error(
+                    "Resume comparison error:",
+                    error
+                );
+
+                comparisonResult.textContent =
+                    "Error: " + error.message;
+
+            } finally {
+
+                compareResumeBtn.disabled = false;
+
+                compareResumeBtn.textContent =
+                    "Compare My Resume";
+            }
+        }
+
+
+        // ==========================================
+        // DISPLAY COMPARISON RESULTS
+        // ==========================================
+
+        function displayComparison(data) {
+
+            comparisonResult.replaceChildren();
+
+            // Main report heading
+            const reportHeader =
+                document.createElement("div");
+
+            reportHeader.className =
+                "report-header";
+
+            const heading =
+                document.createElement("h2");
+
+            heading.className =
+                "report-title";
+
+            heading.textContent =
+                "Your Resume Comparison Results";
+
+            reportHeader.appendChild(heading);
+
+            comparisonResult.appendChild(reportHeader);
+
+
+            // Match score card
+            const scoreCard =
+                document.createElement("div");
+
+            scoreCard.className =
+                "score-card";
+
+            const scoreLabel =
+                document.createElement("p");
+
+            scoreLabel.className =
+                "score-label";
+
+            scoreLabel.textContent =
+                "INITIAL SKILL MATCH";
+
+            const percentage =
+                document.createElement("h1");
+
+            percentage.className =
+                "score-value";
+
+            const numericScore = Math.min(
+                100,
+                Math.max(
+                    0,
+                    Number(data.match_percentage) || 0
+                )
+            );
+
+            percentage.textContent =
+                numericScore + "%";
+
+            const scoreDescription =
+                document.createElement("p");
+
+            scoreDescription.className =
+                "score-description";
+
+            scoreDescription.textContent =
+                "Initial Skill Match Percentage";
+
+            const progressTrack =
+                document.createElement("div");
+
+            progressTrack.className =
+                "score-progress-track";
+
+            progressTrack.setAttribute(
+                "role",
+                "progressbar"
+            );
+
+            progressTrack.setAttribute(
+                "aria-valuemin",
+                "0"
+            );
+
+            progressTrack.setAttribute(
+                "aria-valuemax",
+                "100"
+            );
+
+            progressTrack.setAttribute(
+                "aria-valuenow",
+                String(numericScore)
+            );
+
+            const progressFill =
+                document.createElement("div");
+
+            progressFill.className =
+                "score-progress-fill";
+
+            progressFill.style.width =
+                numericScore + "%";
+
+            progressTrack.appendChild(progressFill);
+
+            const explanation =
+                document.createElement("p");
+
+            explanation.className =
+                "score-explanation";
+
+            explanation.textContent =
+                "This percentage represents the overlap between detected resume skills and detected job skills. It is not an overall hiring probability.";
+
+            scoreCard.appendChild(scoreLabel);
+
+            scoreCard.appendChild(percentage);
+
+            scoreCard.appendChild(scoreDescription);
+
+            scoreCard.appendChild(progressTrack);
+
+            scoreCard.appendChild(explanation);
+
+            comparisonResult.appendChild(scoreCard);
+
+
+            // Matched skills
+            createSkillSection(
+                "Matched Skills",
+                data.matched_skills,
+                comparisonResult,
+                "matched"
+            );
+
+
+            // Missing skills
+            createSkillSection(
+                "Skills to Improve",
+                data.missing_skills,
+                comparisonResult,
+                "missing"
+            );
+
+
+// Personalized Improvement Plan
+const improvementPlan = document.createElement("section");
+
+improvementPlan.className = "improvement-plan";
+
+const planHeading = document.createElement("h3");
+
+planHeading.textContent = "Your Personalized Improvement Plan";
+
+improvementPlan.appendChild(planHeading);
+
+const planDescription = document.createElement("p");
+
+planDescription.textContent =
+    "Follow these recommendations to improve your skills for this job role.";
+
+improvementPlan.appendChild(planDescription);
+
+if (Array.isArray(data.improvement_plan) &&
+    data.improvement_plan.length > 0) {
+
+    data.improvement_plan.forEach((item) => {
+
+        const skillCard = document.createElement("div");
+
+        skillCard.className = "improvement-card";
+
+        const skillHeading = document.createElement("h4");
+
+        skillHeading.textContent = item.skill;
+
+        const learn = document.createElement("p");
+        learn.textContent = "What to Learn: " + item.what_to_learn;
+
+        const practice = document.createElement("p");
+        practice.textContent = "Practice: " + item.practice;
+
+        const project = document.createElement("p");
+        project.textContent = "Project Idea: " + item.project_idea;
+
+        skillCard.appendChild(skillHeading);
+        skillCard.appendChild(learn);
+        skillCard.appendChild(practice);
+        skillCard.appendChild(project);
+
+        improvementPlan.appendChild(skillCard);
+    });
+
+} else {
+
+    const noPlan = document.createElement("p");
+
+    noPlan.textContent =
+        "Great! No missing skills were identified for this job description.";
+
+    improvementPlan.appendChild(noPlan);
+}
+
+comparisonResult.appendChild(improvementPlan);
+
+
+
+            // Comparison summary
+            const summary =
+                document.createElement("section");
+
+            summary.className =
+                "comparison-summary";
+
+            const summaryHeading =
+                document.createElement("h3");
+
+            summaryHeading.textContent =
+                "Comparison Summary";
+
+            summary.appendChild(summaryHeading);
+
+            const summaryGrid =
+                document.createElement("div");
+
+            summaryGrid.className =
+                "summary-grid";
+
+            const summaryItems = [
+
+                [
+                    "Resume Skills Detected",
+                    data.total_resume_skills ?? 0
+                ],
+
+                [
+                    "Job Skills Detected",
+                    data.total_job_skills ?? 0
+                ],
+
+                [
+                    "Matched Skills",
+                    data.matched_skills_count ?? 0
+                ],
+
+                [
+                    "Missing Skills",
+                    data.missing_skills_count ?? 0
+                ]
+            ];
+
+            summaryItems.forEach(([label, value]) => {
+
+                const card =
+                    document.createElement("div");
+
+                card.className =
+                    "summary-card";
+
+                const number =
+                    document.createElement("h2");
+
+                number.textContent =
+                    String(value);
+
+                const description =
+                    document.createElement("p");
+
+                description.textContent =
+                    label;
+
+                card.appendChild(number);
+
+                card.appendChild(description);
+
+                summaryGrid.appendChild(card);
+            });
+
+            summary.appendChild(summaryGrid);
+
+            comparisonResult.appendChild(summary);
+
+
+            // Job description requirement classification
+            if (data.requirements) {
+
+                displayRequirements(
+                    data.requirements,
+                    comparisonResult
+                );
+            }
+
+
+            // Success message
+            const success =
+                document.createElement("p");
+
+            success.className =
+                "comparison-success";
+
+            success.textContent =
+                "Resume comparison completed successfully.";
+
+            comparisonResult.appendChild(success);
+        }
+
+
+        // ==========================================
+        // DISPLAY MATCHED / MISSING SKILLS
+        // ==========================================
+
+        function createSkillSection(
+            titleText,
+            skills,
+            parent,
+            type
+        ) {
+
+            const section =
+                document.createElement("section");
+
+            section.className =
+                "skill-section";
+
+            if (type === "matched") {
+
+                section.classList.add(
+                    "matched-section"
+                );
+
+            } else if (type === "missing") {
+
+                section.classList.add(
+                    "missing-section"
+                );
+            }
+
+            const heading =
+                document.createElement("h3");
+
+            heading.textContent =
+                titleText;
+
+            section.appendChild(heading);
+
+            const list =
+                document.createElement("div");
+
+            list.className =
+                "skill-list";
+
+            if (!Array.isArray(skills) || skills.length === 0) {
+
+                const emptyMessage =
+                    document.createElement("p");
+
+                emptyMessage.className =
+                    "empty-skill-message";
+
+                emptyMessage.textContent =
+                    type === "matched"
+                        ? "No matching skills were detected."
+                        : "No missing skills were detected in this comparison.";
+
+                list.appendChild(emptyMessage);
+
+            } else {
+
+                skills.forEach(skill => {
+
+                    const chip =
+                        document.createElement("span");
+
+                    chip.className =
+                        "skill-chip";
+
+                    chip.textContent =
+                        String(skill);
+
+                    list.appendChild(chip);
+                });
+            }
+
+            section.appendChild(list);
+
+            parent.appendChild(section);
+        }
+
+
+        // ==========================================
+        // DISPLAY JOB DESCRIPTION REQUIREMENTS
+        // ==========================================
+
+        function displayRequirements(requirements, parent) {
+
+            const section =
+                document.createElement("section");
+
+            section.className =
+                "requirements-section";
+
+            const heading =
+                document.createElement("h3");
+
+            heading.className =
+                "requirements-title";
+
+            heading.textContent =
+                "Job Description Analysis";
+
+            section.appendChild(heading);
+
+            const categories = [
+
+                [
+                    "Mandatory Requirements",
+                    "mandatory",
+                    "mandatory-requirements"
+                ],
+
+                [
+                    "Preferred Requirements",
+                    "preferred",
+                    "preferred-requirements"
+                ],
+
+                [
+                    "Optional Requirements",
+                    "optional",
+                    "optional-requirements"
+                ],
+
+                [
+                    "Job Responsibilities",
+                    "responsibilities",
+                    "responsibilities-requirements"
+                ],
+
+                [
+                    "Educational Qualifications",
+                    "qualifications",
+                    "qualifications-requirements"
+                ],
+
+                [
+                    "Experience",
+                    "experience",
+                    "experience-requirements"
+                ],
+
+                [
+                    "Benefits / What We Offer",
+                    "benefits",
+                    "benefits-requirements"
+                ]
+            ];
+
+            categories.forEach(([label, key, className]) => {
+
+                const categoryCard =
+                    document.createElement("div");
+
+                categoryCard.className =
+                    "requirement-card " + className;
+
+                const subheading =
+                    document.createElement("h4");
+
+                subheading.textContent = label;
+
+                categoryCard.appendChild(subheading);
+
+                const items = Array.isArray(requirements[key])
+                    ? requirements[key]
+                    : [];
+
+                if (items.length === 0) {
+
+                    const empty =
+                        document.createElement("p");
+
+                    empty.className =
+                        "empty-requirement";
+
+                    empty.textContent =
+                        "No information found in this category.";
+
+                    categoryCard.appendChild(empty);
+
+                } else {
+
+                    const list =
+                        document.createElement("ul");
+
+                    items.forEach(requirement => {
+
+                        const item =
+                            document.createElement("li");
+
+                        item.textContent =
+                            String(requirement);
+
+                        list.appendChild(item);
+                    });
+
+                    categoryCard.appendChild(list);
+                }
+
+                section.appendChild(categoryCard);
+            });
+
+            parent.appendChild(section);
+        }
+
+
+        // ==========================================
+        // DOWNLOAD RESUME COMPARISON AS PDF
+        // ==========================================
+
+        function downloadComparisonPDF() {
+
+            // Check PDF library
+            if (!window.jspdf) {
+
+                alert(
+                    "PDF library could not load. Please check your internet connection and refresh the page."
+                );
+
+                return;
+            }
+
+            // Get PDF library
+            const { jsPDF } = window.jspdf;
+
+            const doc = new jsPDF();
+
+            // Get saved comparison data
+            let data;
+            let resume;
+            let selectedJob;
+
+            try {
+
+                data = JSON.parse(
+                    sessionStorage.getItem(
+                        "careerIQComparisonResult"
+                    ) || "{}"
+                );
+
+                resume = JSON.parse(
+                    sessionStorage.getItem(
+                        "careerIQSearch"
+                    ) || "{}"
+                );
+
+                selectedJob = JSON.parse(
+                    sessionStorage.getItem(
+                        "careerIQSelectedJob"
+                    ) || "null"
+                );
+
+            } catch (error) {
+
+                alert(
+                    "Unable to retrieve the comparison report. Please compare your resume again."
+                );
+
+                return;
+            }
+
+            if (
+                data.match_percentage === undefined ||
+                data.match_percentage === null
+            ) {
+
+                alert(
+                    "Please complete resume comparison first."
+                );
+
+                return;
+            }
+
+
+            // PDF starting position
+            let y = 20;
+
+
+            // Check page space
+            function checkPage(height = 10) {
+
+                if (y + height > 275) {
+
+                    doc.addPage();
+
+                    y = 20;
+                }
+            }
+
+
+            // Add section heading
+            function addTitle(text) {
+
+                checkPage(15);
+
+                doc.setFont(
+                    "helvetica",
+                    "bold"
+                );
+
+                doc.setFontSize(14);
+
+                doc.text(
+                    String(text),
+                    15,
+                    y
+                );
+
+                y += 10;
+            }
+
+
+            // Add normal text
+            function addText(text) {
+
+                doc.setFont(
+                    "helvetica",
+                    "normal"
+                );
+
+                doc.setFontSize(10);
+
+                const lines = doc.splitTextToSize(
+                    String(text ?? ""),
+                    175
+                );
+
+                lines.forEach(line => {
+
+                    checkPage(7);
+
+                    doc.text(
+                        line,
+                        15,
+                        y
+                    );
+
+                    y += 6;
+                });
+            }
+
+
+            // Add list section
+            function addList(title, items) {
+
+                addTitle(title);
+
+                if (
+                    !Array.isArray(items) ||
+                    items.length === 0
+                ) {
+
+                    addText("No information found.");
+
+                } else {
+
+                    items.forEach(item => {
+
+                        addText("- " + String(item));
+
+                    });
+                }
+
+                y += 4;
+            }
+
+
+            // ======================================
+            // REPORT HEADING
+            // ======================================
+
+            doc.setFont(
+                "helvetica",
+                "bold"
+            );
+
+            doc.setFontSize(22);
+
+            doc.text(
+                "CareerIQ",
+                15,
+                y
+            );
+
+            y += 10;
+
+            doc.setFontSize(14);
+
+            doc.text(
+                "Resume Comparison Report",
+                15,
+                y
+            );
+
+            y += 15;
+
+
+            // ======================================
+            // CANDIDATE DETAILS
+            // ======================================
+
+            addTitle("Candidate Details");
+
+            addText(
+                "Resume: " +
+                (resume.fileName || "Not specified")
+            );
+
+            addText(
+                "Company: " +
+                (resume.company || "Not specified")
+            );
+
+            addText(
+                "Job Role: " +
+                (resume.jobRole || "Not specified")
+            );
+
+            addText(
+                "Branch: " +
+                (resume.branch || "Not specified")
+            );
+
+            addText(
+                "Report Date: " +
+                new Date().toLocaleDateString()
+            );
+
+            y += 5;
+
+
+            // ======================================
+            // SELECTED JOB DETAILS
+            // ======================================
+
+            if (selectedJob) {
+
+                addTitle("Selected Job Details");
+
+                addText(
+                    "Job Title: " +
+                    (selectedJob.title || "Not specified")
+                );
+
+                addText(
+                    "Company: " +
+                    (selectedJob.company || "Not specified")
+                );
+
+                addText(
+                    "Location: " +
+                    (selectedJob.location || "Not specified")
+                );
+
+                y += 5;
+            }
+
+
+            // ======================================
+            // MATCH PERCENTAGE
+            // ======================================
+
+            addTitle("Initial Skill Match");
+
+            addText(
+                Number(data.match_percentage) + "%"
+            );
+
+            addText(
+                "This percentage represents the overlap between detected resume skills and detected job skills. It is not an overall hiring probability."
+            );
+
+            y += 5;
+
+
+            // ======================================
+            // MATCHED AND MISSING SKILLS
+            // ======================================
+
+            addList(
+                "Matched Skills",
+                data.matched_skills
+            );
+
+            addList(
+                "Skills to Improve",
+                data.missing_skills
+            );
+
+
+            // ======================================
+            // COMPARISON SUMMARY
+            // ======================================
+
+            addTitle("Comparison Summary");
+
+            addText(
+                "Resume Skills Detected: " +
+                (data.total_resume_skills ?? 0)
+            );
+
+            addText(
+                "Job Skills Detected: " +
+                (data.total_job_skills ?? 0)
+            );
+
+            addText(
+                "Matched Skills: " +
+                (data.matched_skills_count ?? 0)
+            );
+
+            addText(
+                "Missing Skills: " +
+                (data.missing_skills_count ?? 0)
+            );
+
+            y += 5;
+
+
+            // ======================================
+            // JOB DESCRIPTION ANALYSIS
+            // ======================================
+
+            const requirements =
+                data.requirements || {};
+
+            addList(
+                "Mandatory Requirements",
+                requirements.mandatory
+            );
+
+            addList(
+                "Preferred Requirements",
+                requirements.preferred
+            );
+
+            addList(
+                "Optional Requirements",
+                requirements.optional
+            );
+
+            addList(
+                "Job Responsibilities",
+                requirements.responsibilities
+            );
+
+            addList(
+                "Educational Qualifications",
+                requirements.qualifications
+            );
+
+            addList(
+                "Experience",
+                requirements.experience
+        );
+
+            addList(
+                "Benefits / What We Offer",
+                requirements.benefits
+            );
+
+
+            // ======================================
+            // FOOTER
+            // ======================================
+
+            checkPage(15);
+
+            doc.setFont(
+                "helvetica",
+                "italic"
+            );
+
+            doc.setFontSize(9);
+
+            doc.text(
+                "Generated by CareerIQ",
+                15,
+                y
+            );
+
+
+            // ======================================
+            // SAVE PDF
+            // ======================================
+
+            doc.save(
+                "CareerIQ_Resume_Comparison_Report.pdf"
+            );
+        }
+
+
+        // ==========================================
+        // CONNECT PDF DOWNLOAD BUTTON
+        // ==========================================
+
+        downloadPDFButton.addEventListener(
+            "click",
+            downloadComparisonPDF
+        );
+
+
+        // ==========================================
+        // PAGE LOADED
+        // ==========================================
+
+        console.log(
+            "CareerIQ Matching Jobs page loaded successfully!"
+        );
+
+    </script>
+
+</body>
+
+</html>
