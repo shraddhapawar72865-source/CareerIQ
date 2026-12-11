@@ -566,6 +566,7 @@ def generate_improvement_plan(missing_skills):
     return improvement_plan
 
 
+
 def compare_resume_with_jd(resume_skills, job_description):
 
     resume_skill_set = set()
@@ -588,14 +589,18 @@ def compare_resume_with_jd(resume_skills, job_description):
     }
 
     skill_weights = {}
+    category_skill_sets = {}
 
+    # Extract skills separately for every category.
     for category, weight in category_weights.items():
 
         section_text = "\n".join(
             requirements.get(category, [])
         )
 
-        detected_skills = _extract_skills(section_text)
+        detected_skills = set(_extract_skills(section_text))
+
+        category_skill_sets[category] = detected_skills
 
         for skill in detected_skills:
             skill_weights[skill] = max(
@@ -603,6 +608,7 @@ def compare_resume_with_jd(resume_skills, job_description):
                 weight
             )
 
+    # Fallback when no categorized skills are detected.
     if not skill_weights:
         for skill in _extract_skills(job_description):
             skill_weights[skill] = 1
@@ -632,21 +638,17 @@ def compare_resume_with_jd(resume_skills, job_description):
     else:
         match_percentage = 0
 
+    # Calculate each category independently.
     category_scores = {}
 
     for category, weight in category_weights.items():
 
-        category_skills = [
-            skill
-            for skill, skill_weight in skill_weights.items()
-            if skill_weight == weight
-        ]
+        category_skills = category_skill_sets[category]
 
         category_scores[category] = {
             "total_skills": len(category_skills),
-            "matched_skills": sum(
-                1 for skill in category_skills
-                if skill in resume_skill_set
+            "matched_skills": len(
+                category_skills.intersection(resume_skill_set)
             ),
             "weight": weight
         }
@@ -664,11 +666,8 @@ def compare_resume_with_jd(resume_skills, job_description):
         "category_scores": category_scores
     }
 
-# ==========================================
-# CLASSIFY JOB DESCRIPTION REQUIREMENTS
-# ==========================================
 
-
+    
 def classify_jd_requirements(job_description):
 
     requirements = {
@@ -680,13 +679,6 @@ def classify_jd_requirements(job_description):
         "experience": [],
         "benefits": []
     }
-
-    # Remove Markdown formatting symbols.
-    clean_text = re.sub(
-        r'(\*\*|__|[*_`])',
-        '',
-        job_description
-    )
 
     heading_map = {
         "mandatory requirements": "mandatory",
@@ -713,83 +705,69 @@ def classify_jd_requirements(job_description):
         "qualifications": "qualifications",
         "education": "qualifications",
 
-        "experience": "experience",
-        "work experience": "experience",
         "professional experience": "experience",
+        "work experience": "experience",
         "experience required": "experience",
+        "experience": "experience",
 
         "benefits / what we offer": "benefits",
         "what we offer": "benefits",
-        "benefits": "benefits",
         "perks and benefits": "benefits",
-        "compensation and benefits": "benefits"
+        "compensation and benefits": "benefits",
+        "benefits": "benefits"
     }
 
-    # Detect only standalone heading lines.
+    clean_text = re.sub(r'(\*\*|__|[*_`])', '', job_description)
+
     heading_pattern = (
-        r"^[ \t]*(?:#{1,6}\s*)?(?:[-•]\s*)?("
-        + "|".join(
-            re.escape(heading)
-            for heading in sorted(
-                heading_map,
-                key=len,
-                reverse=True
-            )
+        r'(?<!\S)#{1,6}\s*('
+        + '|'.join(
+            re.escape(h)
+            for h in sorted(heading_map, key=len, reverse=True)
         )
-        + r")\s*:?[ \t]*$"
+        + r')\s*:?(?=\s|$)'
     )
 
-    heading_matches = list(
-        re.finditer(
-            heading_pattern,
-            clean_text,
-            re.IGNORECASE | re.MULTILINE
-        )
-    )
+    matches = list(re.finditer(
+        heading_pattern,
+        clean_text,
+        re.IGNORECASE
+    ))
 
-    # Extract content between consecutive headings.
-    for index, match in enumerate(heading_matches):
+    for index, match in enumerate(matches):
 
         heading = match.group(1).lower()
         category = heading_map[heading]
 
-        content_start = match.end()
+        start = match.end()
 
-        if index + 1 < len(heading_matches):
-            content_end = heading_matches[index + 1].start()
-        else:
-            content_end = len(clean_text)
-
-        section_content = clean_text[
-            content_start:content_end
-        ].strip()
-
-        sentences = re.split(
-            r'(?<=[.!?])\s+',
-            section_content
+        end = (
+            matches[index + 1].start()
+            if index + 1 < len(matches)
+            else len(clean_text)
         )
 
-        for sentence in sentences:
+        section = clean_text[start:end].strip()
 
-            sentence = sentence.strip()
+        items = re.split(
+            r'\s+[-•]\s+|\s+\d+[.)]\s+|(?<=[.!?])\s+',
+            section
+        )
 
-            sentence = re.sub(
-                r'^(?:[-•*]\s*|\d+[.)]\s*)',
-                '',
-                sentence
-            ).strip()
+        for item in items:
 
-            if not sentence:
+            item = item.strip(" \t\n-•:")
+
+            if not item:
                 continue
 
             if not any(
-                sentence.lower() == existing.lower()
+                item.lower() == existing.lower()
                 for existing in requirements[category]
             ):
-                requirements[category].append(sentence)
+                requirements[category].append(item)
 
     return requirements
-
 
 
 # ==========================================

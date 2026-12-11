@@ -54,7 +54,7 @@
                 <h3>Find Matching Vacancies</h3>
 
                 <p>
-                    Search for verified job vacancies based on
+                    Search for available job vacancies based on
                     your selected company and job role.
                 </p>
 
@@ -545,11 +545,14 @@
 
                 jobDescriptionInput.value = "";
 
+                // Clear any previously selected online vacancy
+                sessionStorage.removeItem("careerIQSelectedJob");
+
                 sessionStorage.setItem(
                     "careerIQJobSource",
                     "manual"
                 );
-            }
+            };
 
             jobDescriptionSection.scrollIntoView({
                 behavior: "smooth",
@@ -1469,6 +1472,45 @@ comparisonResult.appendChild(improvementPlan);
                 "Skills to Improve",
                 data.missing_skills
             );
+
+
+// ======================================
+// PERSONALIZED IMPROVEMENT PLAN
+// ======================================
+
+addTitle("Personalized Improvement Plan");
+
+if (
+    Array.isArray(data.improvement_plan) &&
+    data.improvement_plan.length > 0
+) {
+
+    data.improvement_plan.forEach(item => {
+
+        addTitle(item.skill);
+
+        addText(
+            "What to Learn: " + item.what_to_learn
+        );
+
+        addText(
+            "Practice: " + item.practice
+        );
+
+        addText(
+            "Project Idea: " + item.project_idea
+        );
+
+        y += 4;
+    });
+
+} else {
+
+    addText("No improvement recommendations available.");
+}
+
+y += 5;
+
 
 
             // ======================================
