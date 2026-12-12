@@ -53,7 +53,7 @@ The platform also allows users to search company-specific job vacancies and comp
 | Frontend | HTML5, CSS3, JavaScript |
 | Backend | Python, FastAPI |
 | API Communication | REST API, HTTPX |
-| Resume Processing | PyPDF, Python-docx |
+| Resume Processing | PyPDF, Python ZIP/XML Processing |
 | Environment Configuration | Python-dotenv |
 | Job Search | Adzuna API |
 | PDF Report | jsPDF |
@@ -67,8 +67,9 @@ The platform also allows users to search company-specific job vacancies and comp
 CareerIQ/
 │
 ├── backend/
-│   └── app/
-│       └── main.py
+│   ├── app/
+│   │   └── main.py
+│   └── requirements.txt
 │
 ├── frontend/
 │   ├── css/
@@ -130,7 +131,7 @@ For Windows PowerShell:
 ### Step 4: Install Backend Dependencies
 
 ```bash
-pip install fastapi uvicorn python-multipart python-dotenv httpx pypdf python-docx
+pip install -r backend/requirements.txt
 ```
 
 ### Step 5: Configure Adzuna API Credentials
